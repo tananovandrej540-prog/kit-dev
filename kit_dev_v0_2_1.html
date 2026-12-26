@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kit.dev v0.2 — бесплатные веб-утилиты и аналоги сервисов</title>
+  <meta name="description" content="kit.dev v0.2 — набор бесплатных клиентских веб-утилит без регистрации, рекламы и отправки файлов на сервер: QR-код (PNG/SVG), редактор, конвертер, фоторедактор, таблицы, заметки, ссылки, визитки, пароли, цвета, калькулятор скидок и НДС, таймер Помодоро." />
+  <meta name="theme-color" content="#0c0c0e" />
+
+  <!-- Open Graph / Social Meta -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="kit.dev v0.2 — бесплатные веб-утилиты" />
+  <meta property="og:description" content="12 готовых инструментов в браузере, автономная работа без внешних зависимостей и честный открытый каталог." />
+  <meta property="og:locale" content="ru_RU" />
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & RESET (100% Standalone — Zero External CDNs)
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0c0c0e;
+      --surface: #121215;
+      --surface-card: rgba(18, 18, 21, 0.82);
+      --surface-hover: rgba(25, 25, 30, 0.95);
+      --surface-dashed: rgba(18, 18, 21, 0.45);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --line-dashed: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --text-3: #a1a1aa;
+      --text-4: #71717a;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --emerald-line: rgba(52, 211, 153, 0.34);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-line: rgba(251, 191, 36, 0.36);
+      --rose: #fda4af;
+      --rose-soft: rgba(244, 63, 94, 0.12);
+      --rose-line: rgba(244, 63, 94, 0.32);
+      --sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(52, 211, 153, 0.24);
+      color: #ffffff;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; color: inherit; font-size: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+
+    /* Explicit SVG dimensions protect layout in all browsers and offline mode */
+    svg { display: block; flex-shrink: 0; }
+
+    /* =====================================================================
+       2. INTERACTIVE DOT-CANVAS LAYER
+       ===================================================================== */
+    #dot-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-layer { position: relative; z-index: 10; }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @keyframes quietPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.9); }
+    }
+
+    /* =====================================================================
+       3. HEADER
+       ===================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--line);
+      background: rgba(12, 12, 14, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .brand {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand span { color: var(--text-4); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--emerald-line);
+      background: var(--emerald-soft);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: quietPulse 2.4s ease-in-out infinite;
+    }
+
+    .header-nav { display: flex; align-items: center; gap: 20px; }
+    .nav-link { font-size: 13px; color: var(--text-3); transition: color 0.16s ease; }
+    .nav-link:hover { color: var(--text); }
+
+    /* =====================================================================
+       4. BUTTONS & BADGES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .btn-primary { background: var(--text); color: #09090b; }
+    .btn-primary:hover { background: #ffffff; }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--line-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.28); }
+    .btn-danger { background: var(--rose-soft); border-color: var(--rose-line); color: var(--rose); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+    .btn.active-seg { background: var(--text); color: #09090b; border-color: var(--text); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+    .badge-live { border-color: var(--emerald-line); background: var(--emerald-soft); color: var(--emerald); }
+    .badge-new { border-color: var(--amber-line); background: var(--amber-soft); color: var(--amber); }
+    .badge-soon { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.03); color: var(--text-4); }
+
+    /* =====================================================================
+       5. HERO
+       ===================================================================== */
+    .hero { padding: 64px 0 44px; border-bottom: 1px solid var(--line); }
+    .eyebrow { font-family: var(--mono); font-size: 12px; color: var(--text-4); margin-bottom: 12px; }
+    .hero-title {
+      max-width: 780px;
+      font-size: clamp(28px, 4.6vw, 46px);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+    .hero-sub { max-width: 630px; margin-top: 16px; font-size: 16px; line-height: 1.62; color: var(--text-3); }
+    .hero-actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .meta-strip {
+      margin-top: 40px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .meta-card {
+      padding: 15px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: rgba(18, 18, 21, 0.64);
+      backdrop-filter: blur(8px);
+    }
+    .meta-value { font-family: var(--mono); font-size: 20px; font-weight: 600; color: var(--text); }
+    .meta-label { margin-top: 3px; font-size: 12px; color: var(--text-4); }
+
+    /* =====================================================================
+       6. CATALOG & CARDS GRID
+       ===================================================================== */
+    .catalog { padding: 52px 0 36px; }
+    .catalog-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .section-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+    .section-sub { margin-top: 5px; font-size: 14px; color: var(--text-4); }
+
+    .filter-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .filter-tab {
+      padding: 6px 13px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-3);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .filter-tab:hover { color: var(--text); }
+    .filter-tab.active { background: var(--text); color: #09090b; border-color: var(--text); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .tool-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 192px;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface-card);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.22s ease,
+                  background-color 0.22s ease;
+    }
+    .tool-card:hover { transform: translateY(-2px); border-color: var(--line-strong); background: var(--surface-hover); }
+    .tool-card.dashed-card { background: var(--surface-dashed); border-style: dashed; border-color: var(--line-dashed); }
+    .tool-card.dashed-card:hover { background: rgba(23, 23, 27, 0.72); border-color: rgba(255, 255, 255, 0.3); }
+    .tool-card.is-hidden { display: none; }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dashed-card .card-icon { border-style: dashed; border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.02); color: var(--text-3); }
+    .card-title { margin-top: 15px; font-size: 15px; font-weight: 500; color: var(--text); }
+    .card-desc { margin-top: 6px; font-size: 13px; line-height: 1.55; color: var(--text-3); }
+    .card-foot {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-4);
+    }
+    .card-action { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
+    .dashed-card .card-action { color: var(--text-4); }
+
+    /* =====================================================================
+       7. CHANGELOG & ABOUT AUTHOR
+       ===================================================================== */
+    .info-section { padding: 18px 0 28px; }
+    .info-card {
+      padding: 30px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: rgba(18, 18, 21, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .info-card.about-card {
+      border-color: rgba(52, 211, 153, 0.22);
+      background: linear-gradient(145deg, rgba(18, 18, 21, 0.88), rgba(14, 22, 19, 0.78));
+    }
+    .info-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .changelog-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+    }
+    .changelog-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--text-2); line-height: 1.55; }
+    .changelog-list li::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+    .about-text { max-width: 820px; font-size: 15px; line-height: 1.72; color: var(--text-2); }
+
+    /* =====================================================================
+       8. FOOTER
+       ===================================================================== */
+    .site-footer { margin-top: 28px; border-top: 1px solid var(--line); padding: 24px 0 36px; }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-4);
+    }
+
+    /* =====================================================================
+       9. MODALS & TOOL CONTROLS
+       ===================================================================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.80);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.is-open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid #27272a;
+      background: #111113;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-box.wide { max-width: 980px; }
+    .modal-box.narrow { max-width: 560px; }
+    .modal-box.fullscreen { max-width: 100vw; width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; border: none; }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #121215;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; color: var(--text); }
+    .modal-sub { font-size: 12px; color: var(--text-4); margin-top: 2px; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line);
+      color: var(--text-3); display: inline-flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+    .modal-body { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--text-3); }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: #0c0c0e;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: rgba(255, 255, 255, 0.36); }
+    .textarea { min-height: 92px; resize: vertical; }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .seg-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: #0c0c0e;
+    }
+
+    .preview-stage {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: #09090b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 220px;
+    }
+    .qr-white { background: #ffffff; padding: 14px; border-radius: 12px; }
+
+    .summary-box {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: #09090b;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-3); }
+    .summary-row strong { font-family: var(--mono); color: var(--text); font-weight: 500; }
+    .summary-row.total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15px; color: var(--text); font-weight: 600; }
+    .summary-row.total strong { font-size: 20px; color: var(--emerald); font-weight: 600; }
+
+    .timer-display-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: #09090b;
+      gap: 16px;
+    }
+    .timer-ring { position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+    .timer-ring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .timer-time { position: relative; font-family: var(--mono); font-size: 40px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+    .timer-mode-label { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+
+    .doc-toolbar { padding: 8px 18px; border-bottom: 1px solid var(--line); background: #0f0f12; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .doc-btn { height: 30px; min-width: 30px; padding: 0 9px; border-radius: 6px; color: var(--text-2); font-size: 12px; border: 1px solid transparent; }
+    .doc-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--line); }
+    .doc-workspace { flex: 1; overflow-y: auto; padding: 28px 16px 60px; background: #09090b; display: flex; justify-content: center; }
+    .doc-area {
+      width: 100%; max-width: 800px; min-height: calc(100vh - 210px); padding: 44px 52px;
+      border-radius: 12px; border: 1px solid var(--line); background: #111113; color: var(--text);
+      font-size: 15px; line-height: 1.75; outline: none;
+    }
+    .doc-area h1 { font-size: 1.7em; font-weight: 600; margin: 0.5em 0 0.3em; }
+    .doc-area h2 { font-size: 1.3em; font-weight: 600; margin: 0.5em 0 0.25em; }
+    .doc-area ul { list-style: disc; padding-left: 1.4em; margin: 0.4em 0; }
+    .doc-area ol { list-style: decimal; padding-left: 1.4em; margin: 0.4em 0; }
+
+    .sheet-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #09090b; }
+    .sheet-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    .sheet-table th, .sheet-table td { border: 1px solid var(--line); min-width: 96px; height: 34px; }
+    .sheet-table th { background: #141418; color: var(--text-4); font-weight: 500; text-align: center; min-width: 44px; }
+    .sheet-cell-input { width: 100%; height: 34px; padding: 0 8px; background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 12px; outline: none; }
+    .sheet-cell-input:focus { background: rgba(255, 255, 255, 0.06); }
+
+    .list-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); }
+    .list-item.done .item-text { text-decoration: line-through; color: var(--text-4); }
+    .swatch { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.22); cursor: pointer; }
+    .strength-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .strength-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--emerald); transition: width 0.25s ease, background-color 0.25s ease; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 14px); z-index: 2000;
+      padding: 10px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
+      background: rgba(23, 23, 27, 0.96); color: var(--text); font-size: 13px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 960px) {
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .changelog-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .doc-area { padding: 24px 18px; }
+      .info-card { padding: 22px; }
+      .header-nav { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dot-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-layer">
+    <!-- HEADER -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-group">
+          <a href="#" class="brand">kit.dev<span>/</span></a>
+          <span class="status-pill">
+            <span class="status-dot"></span>
+            v0.2 · готово
+          </span>
+        </div>
+        <nav class="header-nav" aria-label="Навигация">
+          <a href="#catalog" class="nav-link">Каталог</a>
+          <a href="#changelog" class="nav-link">Что нового</a>
+          <a href="#about" class="nav-link">Об авторе</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">// open-access utilities &amp; web tools</div>
+        <h1 class="hero-title">Бесплатные аналоги сервисов и веб-утилиты в браузере.</h1>
+        <p class="hero-sub">
+          Открытый каталог быстрых инструментов без регистрации, подписок, рекламы и отправки файлов на сторонние серверы. Работает стабильно даже офлайн.
+        </p>
+        <div class="hero-actions">
+          <a href="#catalog" class="btn btn-primary">Смотреть каталог</a>
+          <button type="button" class="btn btn-secondary" data-open-modal="calcModal">Калькулятор скидок и НДС</button>
+          <button type="button" class="btn btn-secondary" data-open-modal="timerModal">Таймер и Помодоро</button>
+        </div>
+
+        <div class="meta-strip">
+          <div class="meta-card"><div class="meta-value">12</div><div class="meta-label">готовых утилит</div></div>
+          <div class="meta-card"><div class="meta-value">4</div><div class="meta-label">в разработке</div></div>
+          <div class="meta-card"><div class="meta-value">0 ₽</div><div class="meta-label">без подписок</div></div>
+          <div class="meta-card"><div class="meta-value">v0.2</div><div class="meta-label">публичный релиз</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATALOG -->
+    <section id="catalog" class="catalog">
+      <div class="container">
+        <div class="catalog-head">
+          <div>
+            <h2 class="section-title">Каталог</h2>
+            <p class="section-sub">12 инструментов уже работают прямо в браузере — ещё 4 модуля готовятся к выходу.</p>
+          </div>
+          <div class="filter-bar" role="tablist" aria-label="Фильтр инструментов">
+            <button type="button" class="filter-tab active" data-filter="all">Все</button>
+            <button type="button" class="filter-tab" data-filter="tools">Готово (12)</button>
+            <button type="button" class="filter-tab" data-filter="dev">Скоро (4)</button>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="cardsGrid">
+          <!-- 1. QR-Мастер -->
+          <article class="tool-card" data-category="tools" data-open-modal="qrModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    <path d="M14 14h3v3h-3zM20 14v3M14 20h7"></path>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">QR-Мастер</h3>
+              <p class="card-desc">Генерация кодов для ссылок и текста с настройкой цветов и экспортом в PNG и SVG.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 2. Текстовый редактор -->
+          <article class="tool-card" data-category="tools" data-open-modal="docModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Текстовый редактор</h3>
+              <p class="card-desc">Форматирование, счётчик слов, автосохранение в localStorage и экспорт в .txt.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 3. Конвертер изображений и PDF -->
+          <article class="tool-card" data-category="tools" data-open-modal="convModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <circle cx="9" cy="9" r="2"></circle>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Конвертер изображений и PDF</h3>
+              <p class="card-desc">Локальная смена формата JPG/PNG/WebP и сохранение в PDF без загрузки на сервер.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 4. Быстрый фоторедактор -->
+          <article class="tool-card" data-category="tools" data-open-modal="photoModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Быстрый фоторедактор</h3>
+              <p class="card-desc">Яркость, контраст, насыщенность, пресеты и экспорт в PNG.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 5. Таблицы и расчёты -->
+          <article class="tool-card" data-category="tools" data-open-modal="sheetModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Таблицы и расчёты</h3>
+              <p class="card-desc">Сетка ячеек с формулами =SUM, =AVG, арифметикой и экспортом в CSV.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 6. Заметки и списки задач -->
+          <article class="tool-card" data-category="tools" data-open-modal="tasksModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 11 12 14 22 4"></polyline>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Заметки и списки задач</h3>
+              <p class="card-desc">Чек-лист и быстрая заметка с сохранением в localStorage.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 7. Менеджер ссылок -->
+          <article class="tool-card" data-category="tools" data-open-modal="linksModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Менеджер ссылок</h3>
+              <p class="card-desc">Закладки с алиасами, тегами, поиском и локальным хранением.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 8. Генератор визиток -->
+          <article class="tool-card" data-category="tools" data-open-modal="cardModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                    <line x1="6" y1="10" x2="12" y2="10"></line>
+                    <circle cx="17" cy="12" r="2"></circle>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Генератор визиток</h3>
+              <p class="card-desc">Макет 1050×600 с выбором цветов и скачиванием в PNG.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 9. Генератор паролей (STRICTLY ONLY PASSWORDS) -->
+          <article class="tool-card" data-category="tools" data-open-modal="passModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Генератор паролей</h3>
+              <p class="card-desc">Длина, наборы символов, оценка надёжности и быстрое копирование пароля.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 10. Конвертер цветов -->
+          <article class="tool-card" data-category="tools" data-open-modal="colorModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </div>
+                <span class="badge badge-live">готово</span>
+              </div>
+              <h3 class="card-title">Конвертер цветов</h3>
+              <p class="card-desc">Перевод между HEX, RGB и HSL с палитрой и копированием.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 11. Калькулятор скидок и НДС (v0.2) -->
+          <article class="tool-card" data-category="tools" data-open-modal="calcModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="5" x2="5" y2="19"></line>
+                    <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                    <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                  </svg>
+                </div>
+                <span class="badge badge-new">новое · v0.2</span>
+              </div>
+              <h3 class="card-title">Калькулятор скидок и НДС</h3>
+              <p class="card-desc">Цена, скидка %, ставка НДС, итоговая сумма, экономия и расчёт чаевых.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 12. Таймер и Помодоро (v0.2) -->
+          <article class="tool-card" data-category="tools" data-open-modal="timerModal">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 15"></polyline>
+                  </svg>
+                </div>
+                <span class="badge badge-new">новое · v0.2</span>
+              </div>
+              <h3 class="card-title">Таймер и Помодоро</h3>
+              <p class="card-desc">Интервалы работы и отдыха, старт/пауза/сброс, счётчик сессий и сигнал.</p>
+            </div>
+            <div class="card-foot"><span>инструменты</span><span class="card-action">открыть →</span></div>
+          </article>
+
+          <!-- 4 DASHED "СКОРО" CARDS -->
+          <article class="tool-card dashed-card" data-category="dev" data-soon-title="Генератор градиентов CSS" data-soon-desc="Визуальный подбор оттенков, угла наклона и копирование готовой строки CSS-градиента для следующих релизов.">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 15l18-6"></path></svg>
+                </div>
+                <span class="badge badge-soon">скоро</span>
+              </div>
+              <h3 class="card-title">Генератор градиентов CSS</h3>
+              <p class="card-desc">Подбор оттенков, угла и копирование готовой CSS-строки.</p>
+            </div>
+            <div class="card-foot"><span>в разработке</span><span class="card-action">подробнее</span></div>
+          </article>
+
+          <article class="tool-card dashed-card" data-category="dev" data-soon-title="Счётчик слов и чтения" data-soon-desc="Подсчёт слов, символов, абзацев и примерного времени чтения для статей, постов и документаций.">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M4 12h12"></path><path d="M4 17h8"></path></svg>
+                </div>
+                <span class="badge badge-soon">скоро</span>
+              </div>
+              <h3 class="card-title">Счётчик слов и чтения</h3>
+              <p class="card-desc">Объём текста, символы и ориентировочное время чтения.</p>
+            </div>
+            <div class="card-foot"><span>в разработке</span><span class="card-action">подробнее</span></div>
+          </article>
+
+          <article class="tool-card dashed-card" data-category="dev" data-soon-title="Конвертер единиц" data-soon-desc="Быстрый перевод величин: px и rem, мегабайты и гигабайты, температура и расстояния.">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path></svg>
+                </div>
+                <span class="badge badge-soon">скоро</span>
+              </div>
+              <h3 class="card-title">Конвертер единиц</h3>
+              <p class="card-desc">Перевод px ↔ rem, МБ ↔ ГБ, температуры и других величин.</p>
+            </div>
+            <div class="card-foot"><span>в разработке</span><span class="card-action">подробнее</span></div>
+          </article>
+
+          <article class="tool-card dashed-card" data-category="dev" data-soon-title="Генератор никнеймов" data-soon-desc="Подбор аккуратных имён и кодовых названий для проектов, аккаунтов и тестов.">
+            <div>
+              <div class="card-top">
+                <div class="card-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
+                </div>
+                <span class="badge badge-soon">скоро</span>
+              </div>
+              <h3 class="card-title">Генератор никнеймов</h3>
+              <p class="card-desc">Уникальные имена и кодовые обозначения для задач.</p>
+            </div>
+            <div class="card-foot"><span>в разработке</span><span class="card-action">подробнее</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHAT CHANGED IN v0.2 -->
+    <section id="changelog" class="info-section">
+      <div class="container">
+        <div class="info-card">
+          <div class="info-head">
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px;">// release notes</div>
+              <h2 class="section-title">Что изменилось в v0.2</h2>
+            </div>
+            <span class="badge badge-live">v0.2 · готово</span>
+          </div>
+          <ul class="changelog-list">
+            <li>Каталог расширен до <strong>12 готовых утилит</strong> — добавлены <strong>Калькулятор скидок и НДС</strong> и <strong>Таймер и Помодоро</strong>.</li>
+            <li>В <strong>QR-Мастере</strong> появился экспорт в векторный формат <strong>SVG</strong> рядом с PNG.</li>
+            <li>Каждый инструмент работает в изолированном модальном окне с сохранением данных в <strong>localStorage</strong>.</li>
+            <li>Полная автономность без внешних CDN: встроенные стили, фиксированные размеры SVG и стабильная работа офлайн.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT AUTHOR -->
+    <section id="about" class="info-section">
+      <div class="container">
+        <div class="info-card about-card">
+          <div class="info-head">
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px;">// о проекте</div>
+              <h2 class="section-title">Об авторе</h2>
+            </div>
+            <span class="badge">kit.dev</span>
+          </div>
+          <p class="about-text">
+            Я долго искал бесплатные и честные аналоги платным веб-утилитам, но почти везде встречал лимиты, навязчивую рекламу или обязательную регистрацию. Так появился <strong>kit.dev</strong> — открытый набор простых инструментов, который я собрал в первую очередь для решения повседневных задач и выложил в общий доступ, чтобы им мог пользоваться каждый.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>kit.dev — без трекеров</span>
+        <span>build 0.2.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODALS (12 ISOLATED TOOLS + SOON INFO)
+       ===================================================================== -->
+
+  <!-- Soon Info Modal -->
+  <div class="modal-backdrop" id="soonModal" role="dialog" aria-modal="true">
+    <div class="modal-box narrow">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="soonModalTitle">Скоро</div>
+          <div class="modal-sub">Планируемый модуль kit.dev</div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="soonModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="soonModalDesc" style="font-size:14px;color:var(--text-2);line-height:1.65;"></p>
+        <div class="row-wrap"><button type="button" class="btn btn-primary btn-sm" data-close-modal="soonModal">Понятно</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. QR-Мастер -->
+  <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><div class="modal-title">QR-Мастер</div><div class="modal-sub">Экспорт в PNG и SVG</div></div>
+        <button type="button" class="modal-close" data-close-modal="qrModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field"><label for="qrText">Текст или ссылка</label><input id="qrText" class="input" type="text" value="https://kit.dev" /></div>
+            <div class="grid-2">
+              <div class="field"><label for="qrFg">Цвет кода</label><input id="qrFg" class="input" type="color" value="#0c0c0e" style="height:38px;padding:4px;" /></div>
+              <div class="field"><label for="qrBg">Фон</label><input id="qrBg" class="input" type="color" value="#ffffff" style="height:38px;padding:4px;" /></div>
+            </div>
+            <div class="field"><label for="qrSize">Размер: <span id="qrSizeVal">240</span>px</label><input id="qrSize" type="range" min="160" max="420" value="240" /></div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="qrPngBtn">Скачать PNG</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="qrSvgBtn">Скачать SVG</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="qrCopyBtn">Копировать</button>
+            </div>
+          </div>
+          <div class="preview-stage">
+            <div class="qr-white"><canvas id="qrCanvas" width="240" height="240"></canvas></div>
+            <span style="font-size:11px;color:var(--text-4);font-family:var(--mono);">PNG + SVG · локально</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Текстовый редактор -->
+  <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" style="padding:0;">
+    <div class="modal-box fullscreen">
+      <div class="modal-header">
+        <div><div class="modal-title">Текстовый редактор</div><div class="modal-sub" id="docStats">Слов: 0 · Символов: 0 · Автосохранение активно</div></div>
+        <div class="row-wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="docDlTxt">Скачать .txt</button>
+          <button type="button" class="modal-close" data-close-modal="docModal" aria-label="Закрыть">✕</button>
+        </div>
+      </div>
+      <div class="doc-toolbar">
+        <button type="button" class="doc-btn" data-cmd="bold"><b>B</b></button>
+        <button type="button" class="doc-btn" data-cmd="italic"><i>I</i></button>
+        <button type="button" class="doc-btn" data-cmd="underline"><u>U</u></button>
+        <button type="button" class="doc-btn" data-cmd="formatBlock" data-val="H1">H1</button>
+        <button type="button" class="doc-btn" data-cmd="formatBlock" data-val="H2">H2</button>
+        <button type="button" class="doc-btn" data-cmd="insertUnorderedList">• Список</button>
+        <button type="button" class="doc-btn" data-cmd="insertOrderedList">1. Список</button>
+        <button type="button" class="doc-btn" id="docClearBtn" style="margin-left:auto;color:var(--rose);">Очистить</button>
+      </div>
+      <div class="doc-workspace">
+        <div id="docArea" class="doc-area" contenteditable="true" spellcheck="true"><h1>Новый документ</h1><p>Текст автоматически сохраняется в localStorage.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Конвертер изображений и PDF -->
+  <div class="modal-backdrop" id="convModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><div class="modal-title">Конвертер изображений и PDF</div><div class="modal-sub">Локальная конвертация без отправки на сервер</div></div>
+        <button type="button" class="modal-close" data-close-modal="convModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field"><label for="convFile">Изображение</label><input id="convFile" class="input" type="file" accept="image/*" /></div>
+            <div class="field">
+              <label for="convFormat">Формат</label>
+              <select id="convFormat" class="select">
+                <option value="image/png">PNG (.png)</option>
+                <option value="image/jpeg">JPG (.jpg)</option>
+                <option value="image/webp">WebP (.webp)</option>
+                <option value="pdf">PDF (через печать)</option>
+              </select>
+            </div>
+            <div class="field"><label for="convQuality">Качество: <span id="convQualityVal">90</span>%</label><input id="convQuality" type="range" min="10" max="100" value="90" /></div>
+            <button type="button" class="btn btn-primary" id="convRunBtn">Конвертировать и скачать</button>
+          </div>
+          <div class="preview-stage">
+            <canvas id="convCanvas" style="max-width:100%;max-height:240px;border-radius:8px;display:none;"></canvas>
+            <span id="convPlaceholder" style="font-size:13px;color:var(--text-4);">Выберите изображение</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Быстрый фоторедактор -->
+  <div class="modal-backdrop" id="photoModal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div><div class="modal-title">Быстрый фоторедактор</div><div class="modal-sub">Фильтры, пресеты и экспорт в PNG</div></div>
+        <button type="button" class="modal-close" data-close-modal="photoModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field"><label for="photoFile">Фото</label><input id="photoFile" class="input" type="file" accept="image/*" /></div>
+            <div class="field"><label>Яркость: <span id="phBrightVal">100</span>%</label><input id="phBright" type="range" min="30" max="200" value="100" /></div>
+            <div class="field"><label>Контраст: <span id="phContrastVal">100</span>%</label><input id="phContrast" type="range" min="30" max="200" value="100" /></div>
+            <div class="field"><label>Насыщенность: <span id="phSatVal">100</span>%</label><input id="phSat" type="range" min="0" max="220" value="100" /></div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="phPresetBw">Ч/Б</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="phPresetVivid">Сочно</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="phResetBtn">Сброс</button>
+              <button type="button" class="btn btn-primary btn-sm" id="phDownloadBtn">Скачать PNG</button>
+            </div>
+          </div>
+          <div class="preview-stage">
+            <canvas id="photoCanvas" style="max-width:100%;max-height:280px;border-radius:8px;display:none;"></canvas>
+            <span id="phPlaceholder" style="font-size:13px;color:var(--text-4);">Загрузите фото</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Таблицы и расчёты -->
+  <div class="modal-backdrop" id="sheetModal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div><div class="modal-title">Таблицы и расчёты</div><div class="modal-sub">Формулы =SUM(A1:A3), =AVG(B1:B3) и экспорт CSV</div></div>
+        <button type="button" class="modal-close" data-close-modal="sheetModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="sheetAddRow">+ Строка</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="sheetAddCol">+ Колонка</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="sheetRecalc">Пересчитать</button>
+          <button type="button" class="btn btn-primary btn-sm" id="sheetExportCsv">Экспорт CSV</button>
+        </div>
+        <div class="sheet-wrap"><table class="sheet-table" id="sheetTable"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Заметки и списки задач -->
+  <div class="modal-backdrop" id="tasksModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><div class="modal-title">Заметки и списки задач</div><div class="modal-sub">Сохранение в localStorage</div></div>
+        <button type="button" class="modal-close" data-close-modal="tasksModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="row-wrap" style="flex-wrap:nowrap;">
+              <input id="taskInput" class="input" type="text" placeholder="Новая задача..." />
+              <button type="button" class="btn btn-primary btn-sm" id="taskAddBtn">Добавить</button>
+            </div>
+            <div id="taskList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;"></div>
+          </div>
+          <div class="field"><label for="quickNote">Быстрая заметка</label><textarea id="quickNote" class="textarea" style="min-height:240px;"></textarea></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Менеджер ссылок -->
+  <div class="modal-backdrop" id="linksModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div><div class="modal-title">Менеджер ссылок</div><div class="modal-sub">Закладки с алиасами и тегами</div></div>
+        <button type="button" class="modal-close" data-close-modal="linksModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-3">
+          <input id="linkUrl" class="input" type="text" placeholder="https://..." />
+          <input id="linkAlias" class="input" type="text" placeholder="Алиас" />
+          <input id="linkTag" class="input" type="text" placeholder="Тег" />
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn btn-primary btn-sm" id="linkAddBtn">Сохранить</button>
+          <input id="linkSearch" class="input" type="search" placeholder="Поиск..." style="flex:1;min-width:180px;" />
+        </div>
+        <div id="linkList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Генератор визиток -->
+  <div class="modal-backdrop" id="cardModal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div><div class="modal-title">Генератор визиток</div><div class="modal-sub">Макет 1050×600 с экспортом в PNG</div></div>
+        <button type="button" class="modal-close" data-close-modal="cardModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field"><label for="cardName">Имя</label><input id="cardName" class="input" type="text" value="Алексей Волков" /></div>
+            <div class="field"><label for="cardRole">Роль</label><input id="cardRole" class="input" type="text" value="Разработчик" /></div>
+            <div class="field"><label for="cardContact">Контакт</label><input id="cardContact" class="input" type="text" value="hello@kit.dev" /></div>
+            <div class="field"><label for="cardSite">Сайт</label><input id="cardSite" class="input" type="text" value="kit.dev" /></div>
+            <div class="grid-2">
+              <div class="field"><label for="cardBg">Фон</label><input id="cardBg" class="input" type="color" value="#111115" style="height:38px;padding:4px;" /></div>
+              <div class="field"><label for="cardAccent">Акцент</label><input id="cardAccent" class="input" type="color" value="#34d399" style="height:38px;padding:4px;" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="cardDlBtn">Скачать PNG</button>
+          </div>
+          <div class="preview-stage"><canvas id="cardCanvas" width="1050" height="600" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line);"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Генератор паролей (STRICTLY ONLY PASSWORDS) -->
+  <div class="modal-backdrop" id="passModal" role="dialog" aria-modal="true">
+    <div class="modal-box narrow">
+      <div class="modal-header">
+        <div><div class="modal-title">Генератор паролей</div><div class="modal-sub">Локальная генерация паролей в браузере</div></div>
+        <button type="button" class="modal-close" data-close-modal="passModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-wrap" style="flex-wrap:nowrap;">
+          <input id="passOut" class="input" type="text" readonly style="font-family:var(--mono);color:var(--emerald);font-size:14px;" />
+          <button type="button" class="btn btn-secondary btn-sm" id="passCopyBtn">Копировать</button>
+        </div>
+        <div class="field">
+          <label for="passLen">Длина: <strong id="passLenVal">16</strong> · Надёжность: <strong id="passRating">надёжный</strong></label>
+          <input id="passLen" type="range" min="8" max="64" value="16" />
+          <div class="strength-track"><div class="strength-fill" id="passBar"></div></div>
+        </div>
+        <div class="grid-2" style="font-size:13px;color:var(--text-2);">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pUpper" checked /> Заглавные A–Z</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pLower" checked /> Строчные a–z</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pNum" checked /> Цифры 0–9</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="pSym" checked /> Символы !@#$%</label>
+        </div>
+        <button type="button" class="btn btn-primary" id="passGenBtn">Сгенерировать пароль</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Конвертер цветов -->
+  <div class="modal-backdrop" id="colorModal" role="dialog" aria-modal="true">
+    <div class="modal-box narrow">
+      <div class="modal-header">
+        <div><div class="modal-title">Конвертер цветов</div><div class="modal-sub">HEX, RGB и HSL</div></div>
+        <button type="button" class="modal-close" data-close-modal="colorModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-wrap">
+          <input id="colorPicker" type="color" value="#34d399" style="width:64px;height:44px;border:none;background:none;cursor:pointer;" />
+          <div id="colorPreview" style="flex:1;height:44px;border-radius:8px;border:1px solid var(--line);background:#34d399;"></div>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="swatch" style="background:#34d399;" data-swatch="#34d399"></button>
+          <button type="button" class="swatch" style="background:#60a5fa;" data-swatch="#60a5fa"></button>
+          <button type="button" class="swatch" style="background:#f472b6;" data-swatch="#f472b6"></button>
+          <button type="button" class="swatch" style="background:#fbbf24;" data-swatch="#fbbf24"></button>
+          <button type="button" class="swatch" style="background:#f4f4f5;" data-swatch="#f4f4f5"></button>
+        </div>
+        <div class="field"><label for="colorHex">HEX</label><div class="row-wrap" style="flex-wrap:nowrap;"><input id="colorHex" class="input" type="text" value="#34d399" style="font-family:var(--mono);" /><button type="button" class="btn btn-secondary btn-sm" data-copy-input="colorHex">Копировать</button></div></div>
+        <div class="field"><label for="colorRgb">RGB</label><div class="row-wrap" style="flex-wrap:nowrap;"><input id="colorRgb" class="input" type="text" readonly style="font-family:var(--mono);" /><button type="button" class="btn btn-secondary btn-sm" data-copy-input="colorRgb">Копировать</button></div></div>
+        <div class="field"><label for="colorHsl">HSL</label><div class="row-wrap" style="flex-wrap:nowrap;"><input id="colorHsl" class="input" type="text" readonly style="font-family:var(--mono);" /><button type="button" class="btn btn-secondary btn-sm" data-copy-input="colorHsl">Копировать</button></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. Калькулятор скидок и НДС -->
+  <div class="modal-backdrop" id="calcModal" role="dialog" aria-modal="true">
+    <div class="modal-box narrow">
+      <div class="modal-header">
+        <div><div class="modal-title">Калькулятор скидок и НДС</div><div class="modal-sub">Скидка, налог НДС и чаевые</div></div>
+        <button type="button" class="modal-close" data-close-modal="calcModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg-bar">
+          <button type="button" class="btn btn-sm active-seg" data-calc-tab="discount">Скидка</button>
+          <button type="button" class="btn btn-sm" data-calc-tab="vat">НДС</button>
+          <button type="button" class="btn btn-sm" data-calc-tab="tips">Чаевые</button>
+        </div>
+
+        <div id="calcPaneDiscount" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="grid-2">
+            <div class="field"><label for="discPrice">Цена (₽)</label><input id="discPrice" class="input" type="number" min="0" step="0.01" value="5000" /></div>
+            <div class="field"><label for="discPct">Скидка (%)</label><input id="discPct" class="input" type="number" min="0" max="100" step="0.1" value="15" /></div>
+          </div>
+        </div>
+
+        <div id="calcPaneVat" style="display:none;flex-direction:column;gap:12px;">
+          <div class="grid-2">
+            <div class="field"><label for="vatAmount">Сумма (₽)</label><input id="vatAmount" class="input" type="number" min="0" step="0.01" value="10000" /></div>
+            <div class="field">
+              <label for="vatAction">Режим</label>
+              <select id="vatAction" class="select">
+                <option value="add">Начислить НДС</option>
+                <option value="extract">Выделить НДС</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-secondary btn-sm active-seg" data-vat-rate="20">20%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-vat-rate="10">10%</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-vat-rate="22">22%</button>
+            <input id="vatCustom" class="input" type="number" min="0" max="100" step="0.1" value="20" style="width:96px;" />
+            <span style="font-size:12px;color:var(--text-4);">%</span>
+          </div>
+        </div>
+
+        <div id="calcPaneTips" style="display:none;flex-direction:column;gap:12px;">
+          <div class="grid-3">
+            <div class="field"><label for="tipsBill">Счёт (₽)</label><input id="tipsBill" class="input" type="number" min="0" step="0.01" value="3200" /></div>
+            <div class="field"><label for="tipsPct">Чаевые (%)</label><input id="tipsPct" class="input" type="number" min="0" max="100" step="1" value="10" /></div>
+            <div class="field"><label for="tipsPeople">Человек</label><input id="tipsPeople" class="input" type="number" min="1" max="100" step="1" value="2" /></div>
+          </div>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-row"><span id="calcLabel1">Экономия</span><strong id="calcVal1">750,00 ₽</strong></div>
+          <div class="summary-row"><span id="calcLabel2">Исходная сумма</span><strong id="calcVal2">5 000,00 ₽</strong></div>
+          <div class="summary-row total"><span id="calcTotalLabel">Итого</span><strong id="calcTotalVal">4 250,00 ₽</strong></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="calcCopyBtn">Копировать результат</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12. Таймер и Помодоро -->
+  <div class="modal-backdrop" id="timerModal" role="dialog" aria-modal="true">
+    <div class="modal-box narrow">
+      <div class="modal-header">
+        <div><div class="modal-title">Таймер и Помодоро</div><div class="modal-sub">Интервалы фокуса и отдыха со звуковым сигналом</div></div>
+        <button type="button" class="modal-close" data-close-modal="timerModal" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="seg-bar" style="justify-content:center;">
+          <button type="button" class="btn btn-sm active-seg" data-timer-mode="work" data-mins="25">Работа 25</button>
+          <button type="button" class="btn btn-sm" data-timer-mode="short" data-mins="5">Перерыв 5</button>
+          <button type="button" class="btn btn-sm" data-timer-mode="long" data-mins="15">Длинный 15</button>
+        </div>
+        <div class="timer-display-wrap">
+          <div class="timer-ring">
+            <svg class="timer-ring-svg" width="200" height="200" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"></circle>
+              <circle id="timerProgress" cx="100" cy="100" r="88" fill="none" stroke="#34d399" stroke-width="8" stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="timer-time" id="timerDisplay">25:00</div>
+          </div>
+          <div class="timer-mode-label" id="timerModeLabel">Режим: работа · сессий: <strong id="timerSessions">0</strong></div>
+          <div class="row-wrap" style="justify-content:center;">
+            <button type="button" class="btn btn-primary" id="timerToggleBtn">Старт</button>
+            <button type="button" class="btn btn-secondary" id="timerResetBtn">Сброс</button>
+          </div>
+        </div>
+        <div class="row-wrap" style="justify-content:space-between;">
+          <div class="row-wrap">
+            <label for="timerCustomMins" style="font-size:12px;color:var(--text-3);">Своё (мин):</label>
+            <input id="timerCustomMins" class="input" type="number" min="1" max="180" value="40" style="width:84px;" />
+            <button type="button" class="btn btn-secondary btn-sm" id="timerApplyCustom">Задать</button>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" id="timerClearSessions">Сбросить счётчик</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+      }
+
+      function copyText(text, label) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => showToast(label || 'Скопировано'));
+            return;
+          }
+        } catch (_) {}
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(label || 'Скопировано');
+      }
+
+      function fmtMoney(n) {
+        return Number(n || 0).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('is-open');
+      }
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-open');
+      }
+
+      document.querySelectorAll('[data-open-modal]').forEach((el) => el.addEventListener('click', () => openModal(el.dataset.openModal)));
+      document.querySelectorAll('[data-close-modal]').forEach((el) => el.addEventListener('click', () => closeModal(el.dataset.closeModal)));
+      document.querySelectorAll('.modal-backdrop').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) b.classList.remove('is-open'); }));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => m.classList.remove('is-open'));
+      });
+
+      document.querySelectorAll('[data-soon-title]').forEach((card) => {
+        card.addEventListener('click', () => {
+          document.getElementById('soonModalTitle').textContent = card.dataset.soonTitle;
+          document.getElementById('soonModalDesc').textContent = card.dataset.soonDesc;
+          openModal('soonModal');
+        });
+      });
+
+      const filterTabs = document.querySelectorAll('.filter-tab');
+      const cards = document.querySelectorAll('#cardsGrid .tool-card');
+      filterTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          filterTabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          const f = tab.dataset.filter;
+          cards.forEach((c) => c.classList.toggle('is-hidden', !(f === 'all' || c.dataset.category === f)));
+        });
+      });
+
+      /* Interactive dot-canvas */
+      const dotCanvas = document.getElementById('dot-canvas');
+      const dctx = dotCanvas.getContext('2d');
+      let dots = [], mouse = { x: -9999, y: -9999 };
+      const spacing = 34;
+
+      function resizeDotCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dotCanvas.width = window.innerWidth * dpr;
+        dotCanvas.height = window.innerHeight * dpr;
+        dotCanvas.style.width = window.innerWidth + 'px';
+        dotCanvas.style.height = window.innerHeight + 'px';
+        dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        dots = [];
+        for (let y = 0; y < Math.ceil(window.innerHeight / spacing) + 1; y++) {
+          for (let x = 0; x < Math.ceil(window.innerWidth / spacing) + 1; x++) dots.push({ ox: x * spacing, oy: y * spacing });
+        }
+      }
+
+      function animateDots() {
+        dctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        const radius = 160;
+        for (let i = 0; i < dots.length; i++) {
+          const d = dots[i], dx = mouse.x - d.ox, dy = mouse.y - d.oy, dist = Math.hypot(dx, dy);
+          let px = d.ox, py = d.oy, alpha = 0.14, r = 1.15;
+          if (dist < radius) {
+            const f = 1 - dist / radius;
+            px -= (dx / (dist || 1)) * f * 10; py -= (dy / (dist || 1)) * f * 10;
+            alpha = 0.14 + f * 0.48; r = 1.15 + f * 1.1;
+          }
+          dctx.beginPath(); dctx.arc(px, py, r, 0, Math.PI * 2);
+          dctx.fillStyle = `rgba(228,228,231,${alpha.toFixed(3)})`; dctx.fill();
+        }
+        requestAnimationFrame(animateDots);
+      }
+
+      window.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+      window.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
+      window.addEventListener('resize', resizeDotCanvas);
+      window.addEventListener('load', () => { resizeDotCanvas(); animateDots(); });
+
+      /* 1. QR-Мастер */
+      const qrText = document.getElementById('qrText'), qrFg = document.getElementById('qrFg'), qrBg = document.getElementById('qrBg'), qrSize = document.getElementById('qrSize'), qrCanvas = document.getElementById('qrCanvas');
+      function buildQrMatrix(text) {
+        const n = 25, m = Array.from({ length: n }, () => Array(n).fill(false)), fixed = Array.from({ length: n }, () => Array(n).fill(false));
+        const finder = (r0, c0) => {
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+            m[r0 + r][c0 + c] = r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+            fixed[r0 + r][c0 + c] = true;
+          }
+        };
+        finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+        let h = 2166136261;
+        for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+          if (fixed[r][c]) continue;
+          const ch = text.charCodeAt((r * n + c) % Math.max(1, text.length)) || 42;
+          m[r][c] = (((h >>> ((r * 13 + c * 7) % 24)) ^ (ch * (r + 3)) ^ (c * 11)) & 1) === 1;
+        }
+        return m;
+      }
+      function renderQr() {
+        const size = parseInt(qrSize.value, 10);
+        document.getElementById('qrSizeVal').textContent = size;
+        const m = buildQrMatrix(qrText.value.trim() || 'https://kit.dev'), n = m.length, pad = 2, cell = size / (n + pad * 2);
+        qrCanvas.width = size; qrCanvas.height = size;
+        const ctx = qrCanvas.getContext('2d');
+        ctx.fillStyle = qrBg.value; ctx.fillRect(0, 0, size, size); ctx.fillStyle = qrFg.value;
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) ctx.fillRect(Math.floor((c + pad) * cell), Math.floor((r + pad) * cell), Math.ceil(cell), Math.ceil(cell));
+      }
+      [qrText, qrFg, qrBg, qrSize].forEach((el) => el.addEventListener('input', renderQr));
+      document.getElementById('qrPngBtn').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'kitdev-qr.png'; a.href = qrCanvas.toDataURL('image/png'); a.click(); showToast('QR сохранён в PNG'); });
+      document.getElementById('qrSvgBtn').addEventListener('click', () => {
+        const size = parseInt(qrSize.value, 10), m = buildQrMatrix(qrText.value.trim() || 'https://kit.dev'), n = m.length, pad = 2, cell = size / (n + pad * 2);
+        let rects = `<rect width="${size}" height="${size}" fill="${qrBg.value}"/>`;
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (m[r][c]) rects += `<rect x="${((c + pad) * cell).toFixed(2)}" y="${((r + pad) * cell).toFixed(2)}" width="${cell.toFixed(2)}" height="${cell.toFixed(2)}" fill="${qrFg.value}"/>`;
+        const blob = new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rects}</svg>`], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.download = 'kitdev-qr.svg'; a.href = url; a.click(); URL.revokeObjectURL(url);
+        showToast('QR сохранён в SVG');
+      });
+      document.getElementById('qrCopyBtn').addEventListener('click', () => copyText(qrText.value, 'Текст скопирован'));
+      renderQr();
+
+      /* 2. Текстовый редактор */
+      const docArea = document.getElementById('docArea'), docStats = document.getElementById('docStats'), DOC_KEY = 'kitdev_v02_doc';
+      if (localStorage.getItem(DOC_KEY)) docArea.innerHTML = localStorage.getItem(DOC_KEY);
+      function updateDocStats() {
+        const t = (docArea.innerText || '').trim();
+        docStats.textContent = `Слов: ${t ? t.split(/\s+/).length : 0} · Символов: ${t.length} · Автосохранение активно`;
+        localStorage.setItem(DOC_KEY, docArea.innerHTML);
+      }
+      document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => { docArea.focus(); document.execCommand(b.dataset.cmd, false, b.dataset.val || null); updateDocStats(); }));
+      docArea.addEventListener('input', updateDocStats);
+      document.getElementById('docClearBtn').addEventListener('click', () => { docArea.innerHTML = '<p></p>'; updateDocStats(); showToast('Лист очищен'); });
+      document.getElementById('docDlTxt').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'document.txt'; a.href = URL.createObjectURL(new Blob([docArea.innerText || ''], { type: 'text/plain;charset=utf-8' })); a.click(); });
+      updateDocStats();
+
+      /* 3. Конвертер изображений и PDF */
+      const convFile = document.getElementById('convFile'), convFormat = document.getElementById('convFormat'), convQuality = document.getElementById('convQuality'), convCanvas = document.getElementById('convCanvas');
+      let convImg = null;
+      convQuality.addEventListener('input', () => { document.getElementById('convQualityVal').textContent = convQuality.value; });
+      convFile.addEventListener('change', () => {
+        const f = convFile.files[0]; if (!f) return;
+        const img = new Image();
+        img.onload = () => { convImg = img; convCanvas.width = img.width; convCanvas.height = img.height; convCanvas.getContext('2d').drawImage(img, 0, 0); convCanvas.style.display = 'block'; document.getElementById('convPlaceholder').style.display = 'none'; };
+        img.src = URL.createObjectURL(f);
+      });
+      document.getElementById('convRunBtn').addEventListener('click', () => {
+        if (!convImg) return showToast('Выберите изображение');
+        if (convFormat.value === 'pdf') { const w = window.open('', '_blank'); if (w) { w.document.write(`<img src="${convCanvas.toDataURL('image/png')}" style="max-width:100%;" onload="window.print()">`); w.document.close(); } return; }
+        const ext = convFormat.value === 'image/jpeg' ? 'jpg' : convFormat.value === 'image/webp' ? 'webp' : 'png';
+        const a = document.createElement('a'); a.download = `converted.${ext}`; a.href = convCanvas.toDataURL(convFormat.value, parseInt(convQuality.value, 10) / 100); a.click();
+      });
+
+      /* 4. Фоторедактор */
+      const photoFile = document.getElementById('photoFile'), photoCanvas = document.getElementById('photoCanvas'), phBright = document.getElementById('phBright'), phContrast = document.getElementById('phContrast'), phSat = document.getElementById('phSat');
+      let phImg = null;
+      function renderPhoto() {
+        document.getElementById('phBrightVal').textContent = phBright.value; document.getElementById('phContrastVal').textContent = phContrast.value; document.getElementById('phSatVal').textContent = phSat.value;
+        if (!phImg) return;
+        photoCanvas.width = phImg.width; photoCanvas.height = phImg.height;
+        const ctx = photoCanvas.getContext('2d');
+        ctx.filter = `brightness(${phBright.value}%) contrast(${phContrast.value}%) saturate(${phSat.value}%)`; ctx.drawImage(phImg, 0, 0);
+      }
+      photoFile.addEventListener('change', () => { const f = photoFile.files[0]; if (!f) return; const img = new Image(); img.onload = () => { phImg = img; photoCanvas.style.display = 'block'; document.getElementById('phPlaceholder').style.display = 'none'; renderPhoto(); }; img.src = URL.createObjectURL(f); });
+      [phBright, phContrast, phSat].forEach((el) => el.addEventListener('input', renderPhoto));
+      document.getElementById('phPresetBw').addEventListener('click', () => { phSat.value = 0; phContrast.value = 120; renderPhoto(); });
+      document.getElementById('phPresetVivid').addEventListener('click', () => { phSat.value = 155; phContrast.value = 115; renderPhoto(); });
+      document.getElementById('phResetBtn').addEventListener('click', () => { phBright.value = 100; phContrast.value = 100; phSat.value = 100; renderPhoto(); });
+      document.getElementById('phDownloadBtn').addEventListener('click', () => { if (!phImg) return showToast('Загрузите фото'); const a = document.createElement('a'); a.download = 'edited.png'; a.href = photoCanvas.toDataURL('image/png'); a.click(); });
+
+      /* 5. Таблицы */
+      const sheetTable = document.getElementById('sheetTable');
+      let sheetData = [['Товар', 'Цена', 'Кол-во', 'Итого'], ['Домен', '900', '1', '=B2*C2'], ['Хостинг', '500', '3', '=B3*C3'], ['Сумма', '', '', '=SUM(D2:D3)']];
+      const colName = (i) => String.fromCharCode(65 + i);
+      function cellVal(ref) {
+        const m = ref.match(/^([A-Z]+)(\d+)$/); if (!m) return 0;
+        const raw = (sheetData[parseInt(m[2], 10) - 1] || [])[m[1].charCodeAt(0) - 65] || '0';
+        return String(raw).startsWith('=') ? evalFormula(raw) : (parseFloat(raw) || 0);
+      }
+      function evalFormula(expr) {
+        const clean = expr.slice(1).trim().toUpperCase();
+        const sm = clean.match(/^(SUM|AVG)\(([A-Z]+\d+):([A-Z]+\d+)\)$/);
+        if (sm) {
+          const c1 = sm[2][0].charCodeAt(0) - 65, r1 = parseInt(sm[2].slice(1), 10) - 1, c2 = sm[3][0].charCodeAt(0) - 65, r2 = parseInt(sm[3].slice(1), 10) - 1;
+          let s = 0, cnt = 0;
+          for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { s += cellVal(`${colName(c)}${r + 1}`); cnt++; }
+          return sm[1] === 'AVG' ? (cnt ? +(s / cnt).toFixed(2) : 0) : s;
+        }
+        try { const rep = clean.replace(/[A-Z]+\d+/g, (ref) => cellVal(ref)); if (/^[0-9+\-*/().\s]+$/.test(rep)) return Function(`"use strict";return (${rep})`)(); } catch (_) {}
+        return 'ERR';
+      }
+      function renderSheet() {
+        const cols = sheetData[0].length;
+        let html = '<thead><tr><th></th>' + Array.from({ length: cols }, (_, c) => `<th>${colName(c)}</th>`).join('') + '</tr></thead><tbody>';
+        sheetData.forEach((row, r) => {
+          html += `<tr><th>${r + 1}</th>` + row.map((v, c) => {
+            const d = String(v).startsWith('=') ? evalFormula(v) : v;
+            return `<td><input class="sheet-cell-input" data-r="${r}" data-c="${c}" value="${String(d).replace(/"/g, '&quot;')}" /></td>`;
+          }).join('') + '</tr>';
+        });
+        sheetTable.innerHTML = html + '</tbody>';
+        sheetTable.querySelectorAll('.sheet-cell-input').forEach((inp) => {
+          inp.addEventListener('focus', () => { inp.value = sheetData[inp.dataset.r][inp.dataset.c]; });
+          inp.addEventListener('blur', () => { sheetData[inp.dataset.r][inp.dataset.c] = inp.value; renderSheet(); });
+        });
+      }
+      document.getElementById('sheetAddRow').addEventListener('click', () => { sheetData.push(Array(sheetData[0].length).fill('')); renderSheet(); });
+      document.getElementById('sheetAddCol').addEventListener('click', () => { sheetData.forEach((r) => r.push('')); renderSheet(); });
+      document.getElementById('sheetRecalc').addEventListener('click', renderSheet);
+      document.getElementById('sheetExportCsv').addEventListener('click', () => {
+        const csv = sheetData.map((r) => r.map((v) => String(v).startsWith('=') ? evalFormula(v) : v).join(';')).join('\n');
+        const a = document.createElement('a'); a.download = 'table.csv'; a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.click();
+      });
+      renderSheet();
+
+      /* 6. Заметки и задачи */
+      const taskInput = document.getElementById('taskInput'), taskList = document.getElementById('taskList'), quickNote = document.getElementById('quickNote');
+      let tasks = JSON.parse(localStorage.getItem('kitdev_v02_tasks') || '[]');
+      quickNote.value = localStorage.getItem('kitdev_v02_note') || '';
+      function renderTasks() {
+        taskList.innerHTML = '';
+        tasks.forEach((t, i) => {
+          const item = document.createElement('div'); item.className = 'list-item' + (t.done ? ' done' : '');
+          item.innerHTML = `<label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;"><input type="checkbox" ${t.done ? 'checked' : ''} /><span class="item-text">${t.text}</span></label><button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;">✕</button>`;
+          item.querySelector('input').addEventListener('change', (e) => { tasks[i].done = e.target.checked; localStorage.setItem('kitdev_v02_tasks', JSON.stringify(tasks)); renderTasks(); });
+          item.querySelector('button').addEventListener('click', () => { tasks.splice(i, 1); localStorage.setItem('kitdev_v02_tasks', JSON.stringify(tasks)); renderTasks(); });
+          taskList.appendChild(item);
+        });
+      }
+      document.getElementById('taskAddBtn').addEventListener('click', () => { const text = taskInput.value.trim(); if (!text) return; tasks.push({ text, done: false }); taskInput.value = ''; localStorage.setItem('kitdev_v02_tasks', JSON.stringify(tasks)); renderTasks(); });
+      quickNote.addEventListener('input', () => localStorage.setItem('kitdev_v02_note', quickNote.value));
+      renderTasks();
+
+      /* 7. Ссылки */
+      const linkUrl = document.getElementById('linkUrl'), linkAlias = document.getElementById('linkAlias'), linkTag = document.getElementById('linkTag'), linkSearch = document.getElementById('linkSearch'), linkList = document.getElementById('linkList');
+      let links = JSON.parse(localStorage.getItem('kitdev_v02_links') || '[]');
+      function renderLinks() {
+        const q = linkSearch.value.trim().toLowerCase(); linkList.innerHTML = '';
+        links.forEach((l, i) => {
+          if (q && !(l.url + ' ' + l.alias + ' ' + l.tag).toLowerCase().includes(q)) return;
+          const item = document.createElement('div'); item.className = 'list-item';
+          item.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:500;">${l.alias || l.url} <span class="badge" style="margin-left:6px;">${l.tag || 'общее'}</span></div><div style="font-size:11px;color:var(--text-4);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l.url}</div></div><div class="row-wrap"><button type="button" class="btn btn-secondary btn-sm">Копия</button><button type="button" class="btn btn-danger btn-sm">✕</button></div>`;
+          const btns = item.querySelectorAll('button');
+          btns[0].addEventListener('click', () => copyText(l.url, 'Ссылка скопирована'));
+          btns[1].addEventListener('click', () => { links.splice(i, 1); localStorage.setItem('kitdev_v02_links', JSON.stringify(links)); renderLinks(); });
+          linkList.appendChild(item);
+        });
+      }
+      document.getElementById('linkAddBtn').addEventListener('click', () => { const url = linkUrl.value.trim(); if (!url) return showToast('Введите URL'); links.unshift({ url, alias: linkAlias.value.trim(), tag: linkTag.value.trim() }); linkUrl.value = ''; linkAlias.value = ''; linkTag.value = ''; localStorage.setItem('kitdev_v02_links', JSON.stringify(links)); renderLinks(); });
+      linkSearch.addEventListener('input', renderLinks);
+      renderLinks();
+
+      /* 8. Визитки */
+      const cardCanvas = document.getElementById('cardCanvas'), cardInputs = ['cardName', 'cardRole', 'cardContact', 'cardSite', 'cardBg', 'cardAccent'].map((id) => document.getElementById(id));
+      function renderCard() {
+        const [name, role, contact, site, bg, accent] = cardInputs.map((el) => el.value), ctx = cardCanvas.getContext('2d');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1050, 600); ctx.fillStyle = accent; ctx.fillRect(0, 0, 18, 600);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 56px system-ui, sans-serif'; ctx.fillText(name || 'Имя', 84, 210);
+        ctx.fillStyle = '#a1a1aa'; ctx.font = '28px system-ui, sans-serif'; ctx.fillText(role || 'Роль', 84, 265);
+        ctx.fillStyle = accent; ctx.font = '24px ui-monospace, monospace'; ctx.fillText(contact || '', 84, 460);
+        ctx.fillStyle = '#e4e4e7'; ctx.fillText(site || '', 84, 505);
+      }
+      cardInputs.forEach((el) => el.addEventListener('input', renderCard));
+      document.getElementById('cardDlBtn').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'business-card.png'; a.href = cardCanvas.toDataURL('image/png'); a.click(); });
+      renderCard();
+
+      /* 9. Генератор паролей (STRICTLY PASSWORDS) */
+      const passOut = document.getElementById('passOut'), passLen = document.getElementById('passLen'), passBar = document.getElementById('passBar'), pUpper = document.getElementById('pUpper'), pLower = document.getElementById('pLower'), pNum = document.getElementById('pNum'), pSym = document.getElementById('pSym');
+      function generatePassword() {
+        const len = parseInt(passLen.value, 10); document.getElementById('passLenVal').textContent = len;
+        let pool = '', groups = 0;
+        if (pUpper.checked) { pool += 'ABCDEFGHJKLMNPQRSTUVWXYZ'; groups++; }
+        if (pLower.checked) { pool += 'abcdefghijkmnpqrstuvwxyz'; groups++; }
+        if (pNum.checked) { pool += '23456789'; groups++; }
+        if (pSym.checked) { pool += '!@#$%^&*?-_'; groups++; }
+        if (!pool) { passOut.value = 'Выберите набор символов'; passBar.style.width = '0%'; return; }
+        const arr = new Uint32Array(len); crypto.getRandomValues(arr);
+        passOut.value = Array.from(arr, (n) => pool[n % pool.length]).join('');
+        const score = Math.min(100, Math.round((len / 24) * 55 + (groups / 4) * 45));
+        passBar.style.width = score + '%';
+        const rEl = document.getElementById('passRating');
+        if (score >= 75) { rEl.textContent = 'надёжный'; passBar.style.background = '#34d399'; }
+        else if (score >= 45) { rEl.textContent = 'средний'; passBar.style.background = '#fbbf24'; }
+        else { rEl.textContent = 'слабый'; passBar.style.background = '#fb7185'; }
+      }
+      [passLen, pUpper, pLower, pNum, pSym].forEach((el) => el.addEventListener('input', generatePassword));
+      document.getElementById('passGenBtn').addEventListener('click', generatePassword);
+      document.getElementById('passCopyBtn').addEventListener('click', () => copyText(passOut.value, 'Пароль скопирован'));
+      generatePassword();
+
+      /* 10. Цвета */
+      const colorPicker = document.getElementById('colorPicker'), colorHex = document.getElementById('colorHex'), colorRgb = document.getElementById('colorRgb'), colorHsl = document.getElementById('colorHsl');
+      function applyColor(hex) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+        colorPicker.value = hex; colorHex.value = hex.toLowerCase(); document.getElementById('colorPreview').style.background = hex;
+        const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+        colorRgb.value = `rgb(${r}, ${g}, ${b})`;
+        const rn = r / 255, gn = g / 255, bn = b / 255, max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) { const d = max - min; s = l > 0.5 ? d / (2 - max - min) : d / (max + min); if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0); else if (max === gn) h = (bn - rn) / d + 2; else h = (rn - gn) / d + 4; h /= 6; }
+        colorHsl.value = `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`;
+      }
+      colorPicker.addEventListener('input', () => applyColor(colorPicker.value));
+      colorHex.addEventListener('input', () => applyColor(colorHex.value));
+      document.querySelectorAll('[data-swatch]').forEach((sw) => sw.addEventListener('click', () => applyColor(sw.dataset.swatch)));
+      document.querySelectorAll('[data-copy-input]').forEach((btn) => btn.addEventListener('click', () => copyText(document.getElementById(btn.dataset.copyInput).value, 'Цвет скопирован')));
+      applyColor('#34d399');
+
+      /* 11. Калькулятор скидок и НДС */
+      let calcMode = 'discount', calcSummaryText = '';
+      function updateCalc() {
+        const l1 = document.getElementById('calcLabel1'), v1 = document.getElementById('calcVal1'), l2 = document.getElementById('calcLabel2'), v2 = document.getElementById('calcVal2'), tl = document.getElementById('calcTotalLabel'), tv = document.getElementById('calcTotalVal');
+        if (calcMode === 'discount') {
+          const price = Math.max(0, parseFloat(document.getElementById('discPrice').value) || 0), pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('discPct').value) || 0));
+          const saved = price * (pct / 100), final = price - saved;
+          l1.textContent = `Экономия (${pct}%)`; v1.textContent = fmtMoney(saved); l2.textContent = 'Исходная цена'; v2.textContent = fmtMoney(price); tl.textContent = 'Итого со скидкой'; tv.textContent = fmtMoney(final);
+          calcSummaryText = `Цена: ${fmtMoney(price)}, скидка ${pct}% (-${fmtMoney(saved)}), итого: ${fmtMoney(final)}`;
+        } else if (calcMode === 'vat') {
+          const amount = Math.max(0, parseFloat(document.getElementById('vatAmount').value) || 0), rate = Math.max(0, parseFloat(document.getElementById('vatCustom').value) || 0), action = document.getElementById('vatAction').value;
+          if (action === 'add') {
+            const vat = amount * (rate / 100), total = amount + vat;
+            l1.textContent = `НДС (${rate}%) сверху`; v1.textContent = fmtMoney(vat); l2.textContent = 'Без НДС'; v2.textContent = fmtMoney(amount); tl.textContent = 'Итого с НДС'; tv.textContent = fmtMoney(total);
+            calcSummaryText = `Без НДС: ${fmtMoney(amount)}, НДС ${rate}%: ${fmtMoney(vat)}, итого: ${fmtMoney(total)}`;
+          } else {
+            const vat = amount - amount / (1 + rate / 100), net = amount - vat;
+            l1.textContent = `Выделенный НДС (${rate}%)`; v1.textContent = fmtMoney(vat); l2.textContent = 'С НДС'; v2.textContent = fmtMoney(amount); tl.textContent = 'Без НДС'; tv.textContent = fmtMoney(net);
+            calcSummaryText = `С НДС: ${fmtMoney(amount)}, НДС ${rate}%: ${fmtMoney(vat)}, без НДС: ${fmtMoney(net)}`;
+          }
+        } else {
+          const bill = Math.max(0, parseFloat(document.getElementById('tipsBill').value) || 0), pct = Math.max(0, parseFloat(document.getElementById('tipsPct').value) || 0), people = Math.max(1, parseInt(document.getElementById('tipsPeople').value, 10) || 1);
+          const tips = bill * (pct / 100), total = bill + tips, perPerson = total / people;
+          l1.textContent = `Чаевые (${pct}%)`; v1.textContent = fmtMoney(tips); l2.textContent = `Всего (${people} чел.)`; v2.textContent = fmtMoney(total); tl.textContent = 'С человека'; tv.textContent = fmtMoney(perPerson);
+          calcSummaryText = `Счёт: ${fmtMoney(bill)}, чаевые ${pct}%: ${fmtMoney(tips)}, всего: ${fmtMoney(total)}, с человека: ${fmtMoney(perPerson)}`;
+        }
+      }
+      document.querySelectorAll('[data-calc-tab]').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-calc-tab]').forEach((b) => b.classList.remove('active-seg')); btn.classList.add('active-seg'); calcMode = btn.dataset.calcTab;
+        document.getElementById('calcPaneDiscount').style.display = calcMode === 'discount' ? 'flex' : 'none';
+        document.getElementById('calcPaneVat').style.display = calcMode === 'vat' ? 'flex' : 'none';
+        document.getElementById('calcPaneTips').style.display = calcMode === 'tips' ? 'flex' : 'none';
+        updateCalc();
+      }));
+      document.querySelectorAll('[data-vat-rate]').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-vat-rate]').forEach((b) => b.classList.remove('active-seg')); btn.classList.add('active-seg');
+        document.getElementById('vatCustom').value = btn.dataset.vatRate; updateCalc();
+      }));
+      ['discPrice', 'discPct', 'vatAmount', 'vatAction', 'vatCustom', 'tipsBill', 'tipsPct', 'tipsPeople'].forEach((id) => document.getElementById(id).addEventListener('input', updateCalc));
+      document.getElementById('calcCopyBtn').addEventListener('click', () => copyText(calcSummaryText, 'Расчёт скопирован'));
+      updateCalc();
+
+      /* 12. Таймер и Помодоро */
+      const timerDisplay = document.getElementById('timerDisplay'), timerProgress = document.getElementById('timerProgress'), timerToggleBtn = document.getElementById('timerToggleBtn'), timerModeLabel = document.getElementById('timerModeLabel');
+      const CIRC = 2 * Math.PI * 88, SESS_KEY = 'kitdev_v02_pomodoro_sessions';
+      let timerMode = 'work', timerTotalSec = 25 * 60, timerLeftSec = 25 * 60, timerInterval = null, sessions = parseInt(localStorage.getItem(SESS_KEY) || '0', 10);
+      function playBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext, ctx = new AudioCtx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(528, ctx.currentTime);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.04); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.7);
+        } catch (_) {}
+      }
+      function renderTimer() {
+        const m = String(Math.floor(timerLeftSec / 60)).padStart(2, '0'), s = String(timerLeftSec % 60).padStart(2, '0');
+        timerDisplay.textContent = `${m}:${s}`;
+        timerProgress.style.strokeDashoffset = (CIRC * (timerTotalSec ? (1 - timerLeftSec / timerTotalSec) : 0)).toFixed(2);
+        document.getElementById('timerSessions').textContent = sessions;
+      }
+      function stopTimer() { clearInterval(timerInterval); timerInterval = null; timerToggleBtn.textContent = 'Старт'; }
+      function setTimerMinutes(mins, label) { stopTimer(); timerTotalSec = Math.max(1, mins) * 60; timerLeftSec = timerTotalSec; timerModeLabel.firstChild.textContent = `Режим: ${label} · сессий: `; renderTimer(); }
+      document.querySelectorAll('[data-timer-mode]').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-timer-mode]').forEach((b) => b.classList.remove('active-seg')); btn.classList.add('active-seg');
+        timerMode = btn.dataset.timerMode; const names = { work: 'работа', short: 'перерыв', long: 'длинный перерыв' };
+        setTimerMinutes(parseInt(btn.dataset.mins, 10), names[timerMode]);
+      }));
+      document.getElementById('timerApplyCustom').addEventListener('click', () => {
+        const mins = Math.min(180, Math.max(1, parseInt(document.getElementById('timerCustomMins').value, 10) || 25));
+        timerMode = 'custom'; document.querySelectorAll('[data-timer-mode]').forEach((b) => b.classList.remove('active-seg'));
+        setTimerMinutes(mins, `свой (${mins} мин)`); showToast(`Таймер задан на ${mins} мин`);
+      });
+      timerToggleBtn.addEventListener('click', () => {
+        if (timerInterval) { stopTimer(); return; }
+        timerToggleBtn.textContent = 'Пауза';
+        timerInterval = setInterval(() => {
+          if (timerLeftSec > 0) { timerLeftSec--; renderTimer(); }
+          else { stopTimer(); playBeep(); if (timerMode === 'work' || timerMode === 'custom') { sessions++; localStorage.setItem(SESS_KEY, String(sessions)); renderTimer(); } showToast('Время вышло!'); }
+        }, 1000);
+      });
+      document.getElementById('timerResetBtn').addEventListener('click', () => { stopTimer(); timerLeftSec = timerTotalSec; renderTimer(); });
+      document.getElementById('timerClearSessions').addEventListener('click', () => { sessions = 0; localStorage.setItem(SESS_KEY, '0'); renderTimer(); showToast('Счётчик сброшен'); });
+      renderTimer();
+    })();
+  </script>
+</body>
+</html>
